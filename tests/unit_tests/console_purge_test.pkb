@@ -237,7 +237,7 @@ end purge_job_create_creates_job;
 procedure purge_job_create_skips_if_exists as
 begin
    console.purge_job_create;
-   console.purge_job_create;
+   console.purge_job_create(p_repeat_interval => 'invalid interval with an apostrophe: ''');
 
    ut.expect(purge_job_count).to_equal(1);
 end purge_job_create_skips_if_exists;
@@ -250,15 +250,30 @@ begin
    console.purge_job_create(
       p_repeat_interval => 'FREQ=HOURLY;',
       p_min_level       => 2,
-      p_min_days        => 7 );
+      p_min_days        => 7.25 );
 
    l_repeat_interval := purge_job_repeat_interval;
    l_job_action := purge_job_action;
 
    ut.expect(l_repeat_interval).to_be_like('%FREQ=HOURLY%');
    ut.expect(l_job_action).to_be_like('%P_MIN_LEVEL=>2%');
-   ut.expect(l_job_action).to_be_like('%P_MIN_DAYS=>7%');
+   ut.expect(l_job_action).to_be_like('%P_MIN_DAYS=>7.25%');
 end purge_job_create_with_custom_parameters;
+
+
+procedure purge_job_rejects_plsql_interval as
+   l_error_code number;
+begin
+   begin
+      console.purge_job_create(p_repeat_interval => 'SYSDATE + 1');
+   exception
+      when others then
+         l_error_code := sqlcode;
+   end;
+
+   ut.expect(l_error_code).to_equal(-27415);
+   ut.expect(purge_job_count).to_equal(0);
+end purge_job_rejects_plsql_interval;
 
 
 procedure purge_job_disable_disables_job as

@@ -3226,29 +3226,41 @@ procedure purge_job_create (
    p_min_level       in integer  default c_level_info           ,
    p_min_days        in number   default 30                     )
 is
+   l_start_date    timestamp with time zone := systimestamp at local;
+   l_next_run_date timestamp with time zone;
 begin
-   execute immediate replace(replace(replace(replace(q'[
-      begin
-         for i in (
-            select '#CONSOLE_JOB_NAME#' as job_name from dual
-            minus
-            select job_name from user_scheduler_jobs )
-         loop
-            sys.dbms_scheduler.create_job(
-               job_name        => i.job_name                                                                   ,
-               job_type        => 'PLSQL_BLOCK'                                                                ,
-               job_action      => 'begin console.purge(p_min_level=>#MIN_LEVEL#,p_min_days=>#MIN_DAYS#); end;' ,
-               start_date      => sysdate                                                                      ,
-               repeat_interval => '#REPEAT_INTERVAL#'                                                          ,
-               enabled         => true                                                                         ,
-               auto_drop       => false                                                                        ,
-               comments        => 'Purge CONSOLE log entries.'                                                 );
-         end loop;
-      end;]',
-      '#CONSOLE_JOB_NAME#', c_console_job_name ),
-      '#REPEAT_INTERVAL#' , p_repeat_interval  ),
-      '#MIN_LEVEL#'       , p_min_level        ),
-      '#MIN_DAYS#'        , p_min_days         );
+   assert (
+      c_console_owner = sys_context('USERENV','SESSION_USER'),
+      'Only the owner of the package console is allowed to manage the purge job.');
+
+   for i in (
+      select c_console_job_name as job_name from dual
+      minus
+      select job_name from user_scheduler_jobs )
+   loop
+      -- CREATE_JOB also accepts executable PL/SQL expressions as repeat intervals.
+      if p_repeat_interval is not null then
+         sys.dbms_scheduler.evaluate_calendar_string (
+            calendar_string   => p_repeat_interval,
+            start_date        => l_start_date,
+            return_date_after => l_start_date,
+            next_run_date     => l_next_run_date );
+      end if;
+
+      sys.dbms_scheduler.create_job (
+         job_name        => i.job_name,
+         job_type        => 'PLSQL_BLOCK',
+         job_action      => 'begin console.purge(p_min_level=>'
+                            || to_char(p_min_level, 'TM9', 'NLS_NUMERIC_CHARACTERS=''.,''')
+                            || ',p_min_days=>'
+                            || to_char(p_min_days, 'TM9', 'NLS_NUMERIC_CHARACTERS=''.,''')
+                            || '); end;',
+         start_date      => l_start_date,
+         repeat_interval => p_repeat_interval,
+         enabled         => true,
+         auto_drop       => false,
+         comments        => 'Purge CONSOLE log entries.' );
+   end loop;
 end purge_job_create;
 
 --------------------------------------------------------------------------------
@@ -3256,6 +3268,10 @@ end purge_job_create;
 procedure purge_job_drop
 is
 begin
+   assert (
+      c_console_owner = sys_context('USERENV','SESSION_USER'),
+      'Only the owner of the package console is allowed to manage the purge job.');
+
    execute immediate replace ( q'[
       begin
          for i in (
@@ -3276,7 +3292,11 @@ end purge_job_drop;
 procedure purge_job_enable
 is
 begin
-  execute immediate replace ( q'[
+   assert (
+      c_console_owner = sys_context('USERENV','SESSION_USER'),
+      'Only the owner of the package console is allowed to manage the purge job.');
+
+   execute immediate replace ( q'[
       begin
          for i in (
             select job_name
@@ -3294,6 +3314,10 @@ end purge_job_enable;
 procedure purge_job_disable
 is
 begin
+   assert (
+      c_console_owner = sys_context('USERENV','SESSION_USER'),
+      'Only the owner of the package console is allowed to manage the purge job.');
+
    execute immediate replace ( q'[
       begin
          for i in (
@@ -3314,7 +3338,11 @@ end purge_job_disable;
 procedure purge_job_run
 is
 begin
-  execute immediate replace ( q'[
+   assert (
+      c_console_owner = sys_context('USERENV','SESSION_USER'),
+      'Only the owner of the package console is allowed to manage the purge job.');
+
+   execute immediate replace ( q'[
       begin
          for i in (
             select job_name

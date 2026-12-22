@@ -57,6 +57,9 @@ procedure purge_job_create_skips_if_exists;
 --%test(Purge job create with custom parameters)
 procedure purge_job_create_with_custom_parameters;
 
+--%test(Purge job create rejects PL/SQL repeat intervals)
+procedure purge_job_rejects_plsql_interval;
+
 --%test(Purge job disable disables job)
 procedure purge_job_disable_disables_job;
 

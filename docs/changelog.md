@@ -14,6 +14,12 @@
 
 # Changelog
 
+## v3.0.0 (unreleased)
+
+- **Security**: Fix PL/SQL injection in `purge_job_create` via `p_repeat_interval` ([GHSA-cf68-r6c4-848j](https://github.com/ogobrecht/console/security/advisories/GHSA-cf68-r6c4-848j)). The repeat interval is now passed to the scheduler as a parameter and validated against the calendaring syntax
+- **Breaking Change**: `purge_job_create` rejects PL/SQL expressions as repeat interval, use the calendaring syntax instead. An existing job is not changed
+- Hardening: only the owner of the package console is allowed to create and manage the purge job (`purge_job_create`, `purge_job_drop`, `purge_job_enable`, `purge_job_disable`, `purge_job_run`)
+
 ## v2.0.0 (2026-03-31)
 
 We decided to bump the major version to reflect the breaking change more clearly. The content of v2.0.0 is identical with 1.3.0

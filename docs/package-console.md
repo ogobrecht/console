@@ -115,7 +115,7 @@ SIGNATURE
 package console authid definer is
 
 c_name    constant varchar2 ( 30 byte ) := 'Oracle Instrumentation Console'       ;
-c_version constant varchar2 ( 10 byte ) := '2.0.0'                                ;
+c_version constant varchar2 ( 10 byte ) := '3.0.0'                                ;
 c_url     constant varchar2 ( 36 byte ) := 'https://github.com/ogobrecht/console' ;
 c_license constant varchar2 (  3 byte ) := 'MIT'                                  ;
 c_author  constant varchar2 ( 15 byte ) := 'Ottmar Gobrecht'                      ;
@@ -2468,11 +2468,18 @@ procedure purge_all;
 Creates a cleanup job which deletes old log entries from console_logs and stale
 debug sessions from console_client_prefs.
 
+Use [Oracle Scheduler calendaring syntax](https://docs.oracle.com/en/database/oracle/oracle-database/12.2/arpls/DBMS_SCHEDULER.html)
+for repeating jobs. The procedure rejects PL/SQL repeat expressions.
+
+Creating and managing the cleanup job is only allowed for the owner of the
+package console. This also applies to purge_job_drop, purge_job_enable,
+purge_job_disable and purge_job_run.
+
 SIGNATURE
 
 ```sql
 procedure purge_job_create (
-   p_repeat_interval in varchar2 default 'FREQ=DAILY;BYHOUR=1;' ,  -- See the Oracle docs: https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/scheduling-jobs-with-oracle-scheduler.html#GUID-10B1E444-8330-4EC9-85F8-9428D749F7D5
+   p_repeat_interval in varchar2 default 'FREQ=DAILY;BYHOUR=1;' ,  -- Oracle Scheduler calendaring expression or NULL for a one-time job.
    p_min_level       in integer  default c_level_info           ,  -- Delete log entries greater or equal the given level.
    p_min_days        in number   default 30                     ); -- Delete log entries older than the given minimum days.
 ```
