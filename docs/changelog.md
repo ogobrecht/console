@@ -14,7 +14,7 @@
 
 # Changelog
 
-## v3.0.0 (unreleased)
+## v3.0.0 (2026-12-22)
 
 - **Security**: Fix PL/SQL injection in `purge_job_create` via `p_repeat_interval` ([GHSA-cf68-r6c4-848j](https://github.com/ogobrecht/console/security/advisories/GHSA-cf68-r6c4-848j)). The repeat interval is now passed to the scheduler as a parameter and validated against the calendaring syntax
 - **Breaking Change**: `purge_job_create` rejects PL/SQL expressions as repeat interval, use the calendaring syntax instead. An existing job is not changed
